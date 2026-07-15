@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>どうぶつタイピング</title>
+  
+  <!-- スマホのホーム画面に追加した際、アプリのように全画面表示させる設定 -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="mobile-web-app-capable" content="yes">
+
+  <style>
+    :root {
+      --bg-color: #f0f8ff;
+      --card-bg: #ffffff;
+      --primary: #4a90e2;
+      --accent: #ff6b6b;
+      --text: #333333;
+    }
+    body {
+      font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', Meiryo, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text);
+      margin: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      text-align: center;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .game-container {
+      background: var(--card-bg);
+      padding: 24px;
+      border-radius: 20px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+      width: 90%;
+      max-width: 400px;
+      box-sizing: border-box;
+    }
+    h1 {
+      font-size: 24px;
+      margin-top: 0;
+      color: var(--primary);
+    }
+    .stats {
+      display: flex;
+      justify-content: space-around;
+      font-size: 18px;
+      font-weight: bold;
+      margin-bottom: 16px;
+      background: #f5f5f5;
+      padding: 8px;
+      border-radius: 10px;
+    }
+    .emoji {
+      font-size: 80px;
+      margin: 16px 0;
+      line-height: 1;
+      height: 90px;
+    }
+    .word-display {
+      font-size: 20px;
+      font-weight: bold;
+      margin-bottom: 8px;
+    }
+    .romaji-display {
+      font-size: 28px;
+      letter-spacing: 2px;
+      color: #888;
+      margin-bottom: 24px;
+      font-family: monospace;
+    }
+    .typed {
+      color: var(--accent);
+      text-decoration: underline;
+    }
+    /* スマホのキーボードを出すための入力欄 */
+    input[type="text"] {
+      width: 100%;
+      padding: 12px;
+      font-size: 18px;
+      border: 2px solid #ddd;
+      border-radius: 8px;
+      box-sizing: border-box;
+      text-align: center;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    input[type="text"]:focus {
+      border-color: var(--primary);
+    }
+    .btn {
+      background-color: var(--primary);
+      color: white;
+      border: none;
+      padding: 14px 28px;
+      font-size: 18px;
+      font-weight: bold;
+      border-radius: 30px;
+      cursor: pointer;
+      width: 100%;
+      box-shadow: 0 4px 12px rgba(74, 144, 226, 0.3);
+      transition: transform 0.1s, background-color 0.2s;
+    }
+    .btn:active {
+      transform: scale(0.98);
+    }
+    .hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="game-container">
+    <h1>🐻 どうぶつタイピング 🦁</h1>
+    
+    <div id="start-screen">
+      <p>スマホのキーボードを使って<br>ローマ字で動物の名前を入力しよう！</p>
+      <button class="btn" onclick="startGame()">ゲームスタート</button>
+    </div>
+
+    <div id="game-screen" class="hidden">
+      <div class="stats">
+        <div>のこり: <span id="time">30</span>秒</div>
+        <div>スコア: <span id="score">0</span></div>
+      </div>
+      <div class="emoji" id="emoji">❓</div>
+      <div class="word-display" id="japanese">準備中...</div>
+      <div class="romaji-display" id="romaji"></div>
+      
+      <!-- スマホ用キーボード表示用のインプット -->
+      <input type="text" id="input-field" placeholder="ここをタップして入力" autocomplete="off" autocapitalize="off" spellcheck="false">
+    </div>
+
+    <div id="result-screen" class="hidden">
+      <h2>そこまで！</h2>
+      <p style="font-size: 20px;">あなたのスコアは...</p>
+      <p style="font-size: 40px; font-weight: bold; color: var(--accent); margin: 10px 0;"><span id="final-score">0</span> 点</p>
+      <button class="btn" onclick="resetGame()">もう一度あそぶ</button>
+    </div>
+  </div>
+
+  <script>
+    const animals = [
+      { name: "いぬ", romaji: "inu", emoji: "🐶" },
+      { name: "ねこ", romaji: "neko", emoji: "🐱" },
+      { name: "きりん", romaji: "kirin", emoji: "🦒" },
+      { name: "らいおん", romaji: "raion", emoji: "🦁" },
+      { name: "ぱんだ", romaji: "panda", emoji: "🐼" },
+      { name: "うさぎ", romaji: "usagi", emoji: "🐰" },
+      { name: "ぞう", romaji: "zou", emoji: "🐘" },
+      { name: "ぺんぎん", romaji: "pengin", emoji: "🐧" },
+      { name: "こあら", romaji: "koara", emoji: "🐨" },
+      { name: "さる", romaji: "saru", emoji: "🐵" },
+      { name: "とら", romaji: "tora", emoji: "🐯" },
+      { name: "くま", romaji: "kuma", emoji: "🐻" },
+      { name: "きつね", romaji: "kitsune", emoji: "🦊" },
+      { name: "ひつじ", romaji: "hitsuji", emoji: "🐑" }
+    ];
+
+    let currentAnimal = null;
+    let typedLength = 0;
+    let score = 0;
+    let timeLeft = 30;
+    let timer = null;
+
+    const startScreen = document.getElementById('start-screen');
+    const gameScreen = document.getElementById('game-screen');
+    const resultScreen = document.getElementById('result-screen');
+    const inputField = document.getElementById('input-field');
+
+    function startGame() {
+      score = 0;
+      timeLeft = 30;
+      document.getElementById('score').innerText = score;
+      document.getElementById('time').innerText = timeLeft;
+      
+      startScreen.classList.add('hidden');
+      resultScreen.classList.add('hidden');
+      gameScreen.classList.remove('hidden');
+
+      // スマホのキーボードを自動で開く
+      setTimeout(() => inputField.focus(), 100);
+
+      nextWord();
+      timer = setInterval(countDown, 1000);
+    }
+
+    function countDown() {
+      timeLeft--;
+      document.getElementById('time').innerText = timeLeft;
+      if (timeLeft <= 0) {
+        endGame();
+      }
+    }
+
+    function endGame() {
+      clearInterval(timer);
+      gameScreen.classList.add('hidden');
+      resultScreen.classList.remove('hidden');
+      document.getElementById('final-score').innerText = score;
+    }
+
+    function resetGame() {
+      resultScreen.classList.add('hidden');
+      startScreen.classList.remove('hidden');
+    }
+
+    function nextWord() {
+      inputField.value = '';
+      typedLength = 0;
+      const randomIndex = Math.floor(Math.random() * animals.length);
+      currentAnimal = animals[randomIndex];
+      
+      document.getElementById('emoji').innerText = currentAnimal.emoji;
+      document.getElementById('japanese').innerText = currentAnimal.name;
+      updateRomajiDisplay();
+    }
+
+    function updateRomajiDisplay() {
+      const typed = currentAnimal.romaji.substring(0, typedLength);
+      const untyped = currentAnimal.romaji.substring(typedLength);
+      document.getElementById('romaji').innerHTML = `<span class="typed">${typed}</span>${untyped}`;
+    }
+
+    // 入力判定
+    inputField.addEventListener('input', (e) => {
+      const inputVal = inputField.value.toLowerCase();
+      const targetStr = currentAnimal.romaji;
+
+      // 正しいテキストが入力されているか確認
+      if (targetStr.startsWith(inputVal)) {
+        typedLength = inputVal.length;
+        updateRomajiDisplay();
+
+        // 全て入力完了したか
+        if (typedLength === targetStr.length) {
+          score += 10;
+          document.getElementById('score').innerText = score;
+          nextWord();
+        }
+      } else {
+        // 間違えたら入力欄を正しい文字列の長さに戻す
+        inputField.value = targetStr.substring(0, typedLength);
+      }
+    });
+  </script>
+</body>
+</html>
